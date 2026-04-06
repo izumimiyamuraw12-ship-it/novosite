@@ -1,0 +1,1079 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CraftLands — Servidor Minecraft</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323:wght@400&family=Rajdhani:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --green: #4ade80;
+    --green-dark: #16a34a;
+    --green-glow: #22c55e;
+    --gold: #fbbf24;
+    --gold-dark: #d97706;
+    --dirt: #92400e;
+    --stone: #6b7280;
+    --sky: #0f172a;
+    --sky-mid: #0d1f3c;
+    --pixel-border: 4px;
+    --red: #ef4444;
+    --cyan: #22d3ee;
+    --purple: #a855f7;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background-color: var(--sky);
+    color: #e2e8f0;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 18px;
+    overflow-x: hidden;
+    cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Crect width='16' height='16' fill='%234ade80'/%3E%3Crect x='2' y='2' width='12' height='12' fill='%2316a34a'/%3E%3C/svg%3E") 8 8, crosshair;
+  }
+
+  /* ─── STARS BACKGROUND ─── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(1px 1px at 10% 20%, white 0%, transparent 100%),
+      radial-gradient(1px 1px at 30% 60%, white 0%, transparent 100%),
+      radial-gradient(1px 1px at 50% 10%, white 0%, transparent 100%),
+      radial-gradient(1px 1px at 70% 80%, white 0%, transparent 100%),
+      radial-gradient(1px 1px at 90% 40%, white 0%, transparent 100%),
+      radial-gradient(1px 1px at 20% 90%, white 0%, transparent 100%),
+      radial-gradient(1px 1px at 60% 50%, rgba(255,255,255,.4) 0%, transparent 100%),
+      radial-gradient(2px 2px at 80% 15%, rgba(255,255,255,.3) 0%, transparent 100%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ─── SCANLINES ─── */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,.05) 2px,
+      rgba(0,0,0,.05) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* ─── PIXEL BORDER MIXIN ─── */
+  .pixel-box {
+    border: var(--pixel-border) solid;
+    border-color: rgba(255,255,255,.1) rgba(0,0,0,.4) rgba(0,0,0,.4) rgba(255,255,255,.1);
+    image-rendering: pixelated;
+  }
+
+  /* ─── NAV ─── */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    background: rgba(9,12,22,.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 2px solid var(--green-dark);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 60px;
+  }
+
+  .nav-logo {
+    font-family: 'Press Start 2P', monospace;
+    font-size: .75rem;
+    color: var(--green);
+    text-shadow: 0 0 12px var(--green-glow);
+    letter-spacing: 2px;
+  }
+  .nav-logo span { color: var(--gold); }
+
+  .nav-links {
+    display: flex;
+    gap: 2rem;
+    list-style: none;
+  }
+
+  .nav-links a {
+    font-family: 'VT323', monospace;
+    font-size: 1.4rem;
+    color: #94a3b8;
+    text-decoration: none;
+    letter-spacing: 1px;
+    transition: color .2s;
+    position: relative;
+  }
+  .nav-links a::after {
+    content: '';
+    position: absolute;
+    bottom: -2px; left: 0;
+    width: 0; height: 2px;
+    background: var(--green);
+    transition: width .3s;
+  }
+  .nav-links a:hover { color: var(--green); }
+  .nav-links a:hover::after { width: 100%; }
+
+  .nav-ip {
+    font-family: 'VT323', monospace;
+    font-size: 1rem;
+    background: rgba(74,222,128,.1);
+    border: 1px solid var(--green-dark);
+    color: var(--green);
+    padding: .25rem .75rem;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: background .2s;
+  }
+  .nav-ip:hover { background: rgba(74,222,128,.2); }
+
+  /* ─── HERO ─── */
+  .hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 6rem 2rem 2rem;
+    overflow: hidden;
+  }
+
+  /* Pixel art landscape */
+  .landscape {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 180px;
+    pointer-events: none;
+  }
+
+  .land-layer {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+  }
+
+  /* SVG pixel trees */
+  .pixel-tree {
+    position: absolute;
+    bottom: 60px;
+    image-rendering: pixelated;
+  }
+
+  .ground-strip {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 60px;
+    background: linear-gradient(to bottom, var(--green-dark) 0 20px, var(--dirt) 20px 100%);
+    image-rendering: pixelated;
+  }
+
+  .ground-strip::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      repeating-linear-gradient(90deg, rgba(0,0,0,.1) 0 2px, transparent 2px 32px),
+      repeating-linear-gradient(0deg, rgba(0,0,0,.1) 0 2px, transparent 2px 32px);
+  }
+
+  /* animated floating blocks */
+  .floating-block {
+    position: absolute;
+    width: 32px; height: 32px;
+    image-rendering: pixelated;
+    animation: floatBlock 4s ease-in-out infinite;
+    opacity: .7;
+  }
+
+  @keyframes floatBlock {
+    0%,100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-20px) rotate(5deg); }
+  }
+
+  .hero-badge {
+    font-family: 'VT323', monospace;
+    font-size: 1.1rem;
+    color: var(--gold);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+    animation: blink 1.5s step-end infinite;
+  }
+
+  @keyframes blink {
+    0%,100% { opacity: 1; } 50% { opacity: .4; }
+  }
+
+  .hero h1 {
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(1.5rem, 5vw, 3.5rem);
+    line-height: 1.5;
+    color: #fff;
+    text-shadow:
+      4px 4px 0 var(--green-dark),
+      0 0 40px rgba(74,222,128,.4);
+    margin-bottom: 1rem;
+    animation: slideDown .8s ease-out;
+  }
+
+  .hero h1 span { color: var(--green); }
+
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-40px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero-desc {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1.3rem;
+    font-weight: 300;
+    color: #94a3b8;
+    max-width: 600px;
+    margin-bottom: 2.5rem;
+    animation: slideDown .8s ease-out .2s both;
+  }
+
+  .hero-buttons {
+    display: flex;
+    gap: 1rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    animation: slideDown .8s ease-out .4s both;
+  }
+
+  .btn-primary {
+    font-family: 'Press Start 2P', monospace;
+    font-size: .6rem;
+    padding: 1rem 2rem;
+    background: var(--green-dark);
+    color: #fff;
+    border: none;
+    border-top: 3px solid #86efac;
+    border-left: 3px solid #86efac;
+    border-right: 3px solid #14532d;
+    border-bottom: 3px solid #14532d;
+    cursor: pointer;
+    letter-spacing: 1px;
+    text-decoration: none;
+    display: inline-block;
+    transition: transform .1s, filter .2s;
+    text-shadow: 2px 2px 0 #14532d;
+  }
+  .btn-primary:hover { filter: brightness(1.2); transform: translateY(-2px); }
+  .btn-primary:active { transform: translateY(1px); border-color: #14532d #86efac #86efac #14532d; }
+
+  .btn-secondary {
+    font-family: 'Press Start 2P', monospace;
+    font-size: .6rem;
+    padding: 1rem 2rem;
+    background: transparent;
+    color: var(--gold);
+    border: 3px solid var(--gold-dark);
+    cursor: pointer;
+    letter-spacing: 1px;
+    text-decoration: none;
+    display: inline-block;
+    transition: background .2s, transform .1s;
+  }
+  .btn-secondary:hover { background: rgba(251,191,36,.1); transform: translateY(-2px); }
+
+  /* ─── SERVER STATUS BAR ─── */
+  .status-bar {
+    background: rgba(0,0,0,.6);
+    border-top: 2px solid var(--green-dark);
+    border-bottom: 2px solid var(--green-dark);
+    padding: 1rem 2rem;
+    display: flex;
+    justify-content: center;
+    gap: 3rem;
+    flex-wrap: wrap;
+    position: relative;
+    z-index: 2;
+  }
+
+  .status-item {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    font-family: 'VT323', monospace;
+    font-size: 1.3rem;
+  }
+
+  .status-dot {
+    width: 10px; height: 10px;
+    background: var(--green);
+    box-shadow: 0 0 8px var(--green);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%,100% { opacity: 1; box-shadow: 0 0 8px var(--green); }
+    50% { opacity: .5; box-shadow: 0 0 2px var(--green); }
+  }
+
+  .status-label { color: #64748b; }
+  .status-value { color: var(--green); font-weight: bold; }
+
+  /* ─── SECTION BASE ─── */
+  section {
+    position: relative;
+    z-index: 1;
+    padding: 5rem 2rem;
+  }
+
+  .section-title {
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(.9rem, 2.5vw, 1.4rem);
+    text-align: center;
+    color: #fff;
+    margin-bottom: .5rem;
+    text-shadow: 3px 3px 0 var(--green-dark);
+  }
+
+  .section-sub {
+    font-family: 'VT323', monospace;
+    font-size: 1.4rem;
+    text-align: center;
+    color: #64748b;
+    letter-spacing: 3px;
+    margin-bottom: 3rem;
+  }
+
+  /* ─── MODOS DE JOGO ─── */
+  .modes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 1.5rem;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .mode-card {
+    background: rgba(15,23,42,.8);
+    border: 2px solid rgba(74,222,128,.15);
+    padding: 2rem 1.5rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+    transition: transform .3s, border-color .3s;
+    cursor: default;
+  }
+
+  .mode-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+    background: var(--card-accent, var(--green));
+  }
+
+  .mode-card:hover {
+    transform: translateY(-6px);
+    border-color: var(--card-accent, var(--green));
+  }
+
+  .mode-icon {
+    font-size: 3rem;
+    margin-bottom: 1rem;
+    display: block;
+    image-rendering: pixelated;
+  }
+
+  .mode-name {
+    font-family: 'Press Start 2P', monospace;
+    font-size: .65rem;
+    color: var(--card-accent, var(--green));
+    margin-bottom: .75rem;
+    letter-spacing: 1px;
+  }
+
+  .mode-desc {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 1rem;
+    color: #64748b;
+    line-height: 1.5;
+  }
+
+  .mode-tag {
+    display: inline-block;
+    font-family: 'VT323', monospace;
+    font-size: .9rem;
+    padding: .1rem .5rem;
+    background: rgba(255,255,255,.05);
+    color: #64748b;
+    margin-top: .75rem;
+    letter-spacing: 1px;
+  }
+
+  /* ─── RANKING ─── */
+  .ranks-section { background: rgba(0,0,0,.3); }
+
+  .ranks-grid {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  .rank-card {
+    flex: 1;
+    min-width: 140px;
+    max-width: 180px;
+    background: rgba(15,23,42,.9);
+    border: 2px solid var(--rank-color, #64748b);
+    padding: 1.5rem 1rem;
+    text-align: center;
+    transition: transform .3s, box-shadow .3s;
+    position: relative;
+  }
+
+  .rank-card:hover {
+    transform: translateY(-8px) scale(1.03);
+    box-shadow: 0 0 30px var(--rank-color, #64748b);
+  }
+
+  .rank-badge {
+    font-family: 'Press Start 2P', monospace;
+    font-size: .5rem;
+    color: var(--rank-color, #64748b);
+    letter-spacing: 1px;
+    margin-bottom: .75rem;
+    display: block;
+  }
+
+  .rank-icon { font-size: 2.5rem; margin-bottom: .5rem; display: block; }
+
+  .rank-price {
+    font-family: 'VT323', monospace;
+    font-size: 1.5rem;
+    color: var(--rank-color, #64748b);
+  }
+
+  .rank-perks {
+    list-style: none;
+    margin-top: .75rem;
+    font-family: 'VT323', monospace;
+    font-size: 1rem;
+    color: #64748b;
+    text-align: left;
+  }
+
+  .rank-perks li::before { content: '▶ '; color: var(--rank-color, #64748b); font-size: .8rem; }
+
+  .rank-featured {
+    position: absolute;
+    top: -12px; left: 50%;
+    transform: translateX(-50%);
+    font-family: 'VT323', monospace;
+    font-size: .9rem;
+    background: var(--gold);
+    color: #000;
+    padding: .1rem .6rem;
+    letter-spacing: 1px;
+    white-space: nowrap;
+  }
+
+  /* ─── COMO ENTRAR ─── */
+  .join-section {
+    background: linear-gradient(180deg, transparent, rgba(22,163,74,.05) 50%, transparent);
+    text-align: center;
+  }
+
+  .ip-display {
+    font-family: 'Press Start 2P', monospace;
+    font-size: clamp(1rem, 3vw, 1.8rem);
+    color: var(--green);
+    text-shadow: 0 0 20px var(--green-glow);
+    background: rgba(0,0,0,.5);
+    border: 2px solid var(--green-dark);
+    padding: 1.5rem 3rem;
+    display: inline-block;
+    margin: 2rem auto;
+    cursor: pointer;
+    transition: box-shadow .3s;
+    position: relative;
+  }
+
+  .ip-display:hover { box-shadow: 0 0 30px rgba(74,222,128,.3); }
+
+  .ip-display::after {
+    content: 'CLIQUE PARA COPIAR';
+    position: absolute;
+    bottom: -28px; left: 50%;
+    transform: translateX(-50%);
+    font-size: .35rem;
+    color: #64748b;
+    letter-spacing: 2px;
+    white-space: nowrap;
+  }
+
+  .join-steps {
+    display: flex;
+    gap: 2rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 3rem;
+    max-width: 900px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .join-step {
+    flex: 1;
+    min-width: 180px;
+    max-width: 250px;
+    text-align: center;
+  }
+
+  .step-num {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 2rem;
+    color: var(--green-dark);
+    display: block;
+    margin-bottom: .5rem;
+    text-shadow: 2px 2px 0 var(--green-dark);
+  }
+
+  .step-text {
+    font-family: 'VT323', monospace;
+    font-size: 1.3rem;
+    color: #94a3b8;
+    letter-spacing: 1px;
+  }
+
+  /* ─── FEATURES ─── */
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+    max-width: 1000px;
+    margin: 0 auto;
+  }
+
+  .feature-item {
+    display: flex;
+    gap: 1rem;
+    align-items: flex-start;
+    padding: 1.25rem;
+    background: rgba(15,23,42,.6);
+    border-left: 3px solid var(--green-dark);
+    transition: background .2s, border-color .2s;
+  }
+
+  .feature-item:hover {
+    background: rgba(22,163,74,.08);
+    border-color: var(--green);
+  }
+
+  .feature-icon { font-size: 1.8rem; flex-shrink: 0; }
+
+  .feature-text h3 {
+    font-family: 'VT323', monospace;
+    font-size: 1.4rem;
+    color: #e2e8f0;
+    letter-spacing: 1px;
+    margin-bottom: .25rem;
+  }
+
+  .feature-text p {
+    font-family: 'Rajdhani', sans-serif;
+    font-size: .95rem;
+    color: #64748b;
+    line-height: 1.5;
+  }
+
+  /* ─── FOOTER ─── */
+  footer {
+    background: rgba(0,0,0,.7);
+    border-top: 2px solid var(--green-dark);
+    padding: 3rem 2rem;
+    text-align: center;
+    position: relative;
+    z-index: 1;
+  }
+
+  .footer-logo {
+    font-family: 'Press Start 2P', monospace;
+    font-size: 1rem;
+    color: var(--green);
+    text-shadow: 0 0 12px var(--green-glow);
+    margin-bottom: .5rem;
+  }
+
+  .footer-logo span { color: var(--gold); }
+
+  .footer-tagline {
+    font-family: 'VT323', monospace;
+    font-size: 1.1rem;
+    color: #334155;
+    letter-spacing: 3px;
+    margin-bottom: 2rem;
+  }
+
+  .footer-links {
+    display: flex;
+    gap: 2rem;
+    justify-content: center;
+    list-style: none;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+  }
+
+  .footer-links a {
+    font-family: 'VT323', monospace;
+    font-size: 1.2rem;
+    color: #475569;
+    text-decoration: none;
+    letter-spacing: 1px;
+    transition: color .2s;
+  }
+
+  .footer-links a:hover { color: var(--green); }
+
+  .footer-copy {
+    font-family: 'VT323', monospace;
+    font-size: 1rem;
+    color: #334155;
+    letter-spacing: 2px;
+  }
+
+  /* ─── TOAST ─── */
+  .toast {
+    position: fixed;
+    bottom: 2rem; left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: var(--green-dark);
+    color: #fff;
+    font-family: 'VT323', monospace;
+    font-size: 1.2rem;
+    padding: .75rem 2rem;
+    letter-spacing: 2px;
+    border-top: 2px solid #86efac;
+    border-left: 2px solid #86efac;
+    border-right: 2px solid #14532d;
+    border-bottom: 2px solid #14532d;
+    z-index: 9998;
+    transition: transform .3s;
+    pointer-events: none;
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ─── SCROLL REVEAL ─── */
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity .6s ease, transform .6s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* ─── PIXEL DECORATIONS ─── */
+  .pixel-divider {
+    height: 4px;
+    background: repeating-linear-gradient(90deg, var(--green-dark) 0 16px, transparent 16px 20px);
+    margin: 0;
+    opacity: .4;
+  }
+
+  /* ─── ONLINE PLAYERS BAR ─── */
+  .player-bar {
+    width: min(400px, 80%);
+    height: 12px;
+    background: rgba(255,255,255,.05);
+    margin: .5rem auto 0;
+    border: 1px solid rgba(255,255,255,.1);
+    overflow: hidden;
+  }
+
+  .player-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--green-dark), var(--green));
+    width: 73%;
+    animation: barGrow 1.5s ease-out;
+  }
+
+  @keyframes barGrow {
+    from { width: 0%; }
+    to { width: 73%; }
+  }
+
+  @media (max-width: 768px) {
+    .nav-links { display: none; }
+    .status-bar { gap: 1.5rem; }
+    .ip-display { padding: 1rem 1.5rem; font-size: .9rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">Craft<span>Lands</span></div>
+  <ul class="nav-links">
+    <li><a href="#modos">Modos</a></li>
+    <li><a href="#ranks">Ranks</a></li>
+    <li><a href="#features">Recursos</a></li>
+    <li><a href="#entrar">Entrar</a></li>
+  </ul>
+  <button class="nav-ip" onclick="copyIP()">play.craftlands.com.br</button>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <!-- Floating blocks -->
+  <div class="floating-block" style="top:15%; left:8%; animation-delay:0s;">
+    <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" width="40" height="40">
+      <rect width="16" height="16" fill="#16a34a"/>
+      <rect x="0" y="0" width="8" height="4" fill="#22c55e"/>
+      <rect x="8" y="0" width="8" height="4" fill="#15803d"/>
+      <rect x="0" y="4" width="16" height="12" fill="#92400e"/>
+    </svg>
+  </div>
+  <div class="floating-block" style="top:25%; right:10%; animation-delay:1s;">
+    <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" width="36" height="36">
+      <rect width="16" height="16" fill="#6b7280"/>
+      <rect x="0" y="0" width="8" height="8" fill="#9ca3af"/>
+      <rect x="8" y="8" width="8" height="8" fill="#9ca3af"/>
+    </svg>
+  </div>
+  <div class="floating-block" style="top:60%; left:5%; animation-delay:2s;">
+    <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" width="28" height="28">
+      <rect width="16" height="16" fill="#a16207"/>
+      <rect x="2" y="2" width="12" height="12" fill="#ca8a04"/>
+      <rect x="4" y="4" width="8" height="8" fill="#fbbf24"/>
+    </svg>
+  </div>
+  <div class="floating-block" style="top:40%; right:6%; animation-delay:1.5s;">
+    <svg viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg" width="32" height="32">
+      <rect width="16" height="16" fill="#1e40af"/>
+      <rect x="1" y="1" width="14" height="14" fill="#2563eb"/>
+      <rect x="3" y="3" width="10" height="10" fill="#3b82f6"/>
+    </svg>
+  </div>
+
+  <div class="hero-badge">★ SERVIDOR BRASILEIRO ★</div>
+
+  <h1>Bem-vindo ao<br><span>CraftLands</span></h1>
+
+  <p class="hero-desc">
+    O melhor servidor de Minecraft do Brasil. Sobrevivência, SkyBlock, PvP e muito mais.
+    Junte-se a mais de 12 mil jogadores!
+  </p>
+
+  <div class="hero-buttons">
+    <a href="#entrar" class="btn-primary">▶ JOGAR AGORA</a>
+    <a href="#ranks" class="btn-secondary">★ VER RANKS</a>
+  </div>
+
+  <!-- Landscape -->
+  <div class="landscape">
+    <div class="ground-strip"></div>
+    <!-- Trees SVG -->
+    <svg class="pixel-tree" style="left:5%; bottom:58px;" viewBox="0 0 32 48" width="48" height="72" xmlns="http://www.w3.org/2000/svg">
+      <rect x="12" y="32" width="8" height="16" fill="#92400e"/>
+      <rect x="4" y="16" width="24" height="20" fill="#15803d"/>
+      <rect x="8" y="8" width="16" height="12" fill="#16a34a"/>
+      <rect x="12" y="0" width="8" height="12" fill="#22c55e"/>
+    </svg>
+    <svg class="pixel-tree" style="left:12%; bottom:58px;" viewBox="0 0 32 48" width="36" height="54" xmlns="http://www.w3.org/2000/svg">
+      <rect x="12" y="32" width="8" height="16" fill="#78350f"/>
+      <rect x="4" y="16" width="24" height="20" fill="#166534"/>
+      <rect x="8" y="8" width="16" height="12" fill="#15803d"/>
+      <rect x="12" y="0" width="8" height="12" fill="#16a34a"/>
+    </svg>
+    <svg class="pixel-tree" style="right:8%; bottom:58px;" viewBox="0 0 32 48" width="44" height="66" xmlns="http://www.w3.org/2000/svg">
+      <rect x="12" y="32" width="8" height="16" fill="#92400e"/>
+      <rect x="4" y="16" width="24" height="20" fill="#16a34a"/>
+      <rect x="8" y="8" width="16" height="12" fill="#22c55e"/>
+      <rect x="12" y="0" width="8" height="12" fill="#4ade80"/>
+    </svg>
+    <svg class="pixel-tree" style="right:18%; bottom:58px;" viewBox="0 0 32 48" width="32" height="48" xmlns="http://www.w3.org/2000/svg">
+      <rect x="12" y="32" width="8" height="16" fill="#78350f"/>
+      <rect x="4" y="16" width="24" height="20" fill="#15803d"/>
+      <rect x="8" y="8" width="16" height="12" fill="#16a34a"/>
+      <rect x="12" y="0" width="8" height="12" fill="#22c55e"/>
+    </svg>
+  </div>
+</section>
+
+<!-- STATUS BAR -->
+<div class="status-bar">
+  <div class="status-item">
+    <div class="status-dot"></div>
+    <span class="status-label">SERVIDOR</span>
+    <span class="status-value">ONLINE</span>
+  </div>
+  <div class="status-item">
+    <span class="status-label">JOGADORES</span>
+    <span class="status-value">847 / 1200</span>
+  </div>
+  <div class="status-item">
+    <span class="status-label">VERSÃO</span>
+    <span class="status-value">1.8 — 1.21</span>
+  </div>
+  <div class="status-item">
+    <span class="status-label">IP</span>
+    <span class="status-value">play.craftlands.com.br</span>
+  </div>
+</div>
+
+<div class="player-bar">
+  <div class="player-bar-fill"></div>
+</div>
+
+<div class="pixel-divider"></div>
+
+<!-- MODOS DE JOGO -->
+<section id="modos">
+  <div class="section-title reveal">Modos de Jogo</div>
+  <div class="section-sub reveal">ESCOLHA SUA AVENTURA</div>
+
+  <div class="modes-grid">
+    <div class="mode-card reveal" style="--card-accent: #4ade80;">
+      <span class="mode-icon">🌲</span>
+      <div class="mode-name">Sobrevivência</div>
+      <p class="mode-desc">Explore um mundo vasto, construa sua base e sobreviva aos perigos da noite.</p>
+      <span class="mode-tag">● 312 ONLINE</span>
+    </div>
+    <div class="mode-card reveal" style="--card-accent: #22d3ee;">
+      <span class="mode-icon">🏝️</span>
+      <div class="mode-name">SkyBlock</div>
+      <p class="mode-desc">Comece numa ilha flutuante e expanda seu território com missões exclusivas.</p>
+      <span class="mode-tag">● 241 ONLINE</span>
+    </div>
+    <div class="mode-card reveal" style="--card-accent: #ef4444;">
+      <span class="mode-icon">⚔️</span>
+      <div class="mode-name">PvP Arena</div>
+      <p class="mode-desc">Batalhe contra outros jogadores em arenas épicas. Suba no ranking global!</p>
+      <span class="mode-tag">● 189 ONLINE</span>
+    </div>
+    <div class="mode-card reveal" style="--card-accent: #a855f7;">
+      <span class="mode-icon">🏰</span>
+      <div class="mode-name">Factions</div>
+      <p class="mode-desc">Forme alianças, conquiste territórios e domine o mapa com sua facção.</p>
+      <span class="mode-tag">● 105 ONLINE</span>
+    </div>
+  </div>
+</section>
+
+<div class="pixel-divider"></div>
+
+<!-- RANKS -->
+<section id="ranks" class="ranks-section">
+  <div class="section-title reveal">Ranks VIP</div>
+  <div class="section-sub reveal">APOIE O SERVIDOR</div>
+
+  <div class="ranks-grid">
+    <div class="rank-card reveal" style="--rank-color: #94a3b8;">
+      <span class="rank-badge">JOGADOR</span>
+      <span class="rank-icon">🪨</span>
+      <div class="rank-price">GRÁTIS</div>
+      <ul class="rank-perks">
+        <li>Acesso básico</li>
+        <li>Chat global</li>
+        <li>3 /home</li>
+      </ul>
+    </div>
+    <div class="rank-card reveal" style="--rank-color: #22c55e;">
+      <span class="rank-badge">VIP</span>
+      <span class="rank-icon">🌿</span>
+      <div class="rank-price">R$ 19,90</div>
+      <ul class="rank-perks">
+        <li>Tag [VIP] verde</li>
+        <li>10 /home</li>
+        <li>Fly no lobby</li>
+        <li>Kit exclusivo</li>
+      </ul>
+    </div>
+    <div class="rank-card reveal" style="--rank-color: #fbbf24; position: relative;">
+      <div class="rank-featured">★ POPULAR</div>
+      <span class="rank-badge">VIP+</span>
+      <span class="rank-icon">⭐</span>
+      <div class="rank-price">R$ 39,90</div>
+      <ul class="rank-perks">
+        <li>Tag [VIP+] dourada</li>
+        <li>25 /home</li>
+        <li>Fly em todos modos</li>
+        <li>Pets exclusivos</li>
+        <li>2x drops</li>
+      </ul>
+    </div>
+    <div class="rank-card reveal" style="--rank-color: #a855f7;">
+      <span class="rank-badge">ELITE</span>
+      <span class="rank-icon">💎</span>
+      <div class="rank-price">R$ 79,90</div>
+      <ul class="rank-perks">
+        <li>Tag [ELITE] roxa</li>
+        <li>/home ilimitado</li>
+        <li>Partículas custom</li>
+        <li>Acesso Beta</li>
+        <li>3x drops</li>
+      </ul>
+    </div>
+    <div class="rank-card reveal" style="--rank-color: #ef4444;">
+      <span class="rank-badge">LENDA</span>
+      <span class="rank-icon">🔥</span>
+      <div class="rank-price">R$ 149,90</div>
+      <ul class="rank-perks">
+        <li>Tag animada</li>
+        <li>Todos os benefícios</li>
+        <li>Nick colorido</li>
+        <li>Suporte VIP</li>
+        <li>5x drops</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<div class="pixel-divider"></div>
+
+<!-- FEATURES -->
+<section id="features">
+  <div class="section-title reveal">Por que jogar aqui?</div>
+  <div class="section-sub reveal">NOSSOS DIFERENCIAIS</div>
+
+  <div class="features-grid">
+    <div class="feature-item reveal">
+      <span class="feature-icon">⚡</span>
+      <div class="feature-text">
+        <h3>Servidor de Alta Performance</h3>
+        <p>Infraestrutura dedicada com 99.9% de uptime e latência ultra-baixa para jogadores no Brasil.</p>
+      </div>
+    </div>
+    <div class="feature-item reveal">
+      <span class="feature-icon">🛡️</span>
+      <div class="feature-text">
+        <h3>Anti-Cheat Avançado</h3>
+        <p>Sistema próprio de detecção de hacks. Jogue com fairplay garantido em todos os modos.</p>
+      </div>
+    </div>
+    <div class="feature-item reveal">
+      <span class="feature-icon">🎮</span>
+      <div class="feature-text">
+        <h3>Eventos Semanais</h3>
+        <p>Torneios, eventos temáticos e recompensas especiais toda semana para a comunidade.</p>
+      </div>
+    </div>
+    <div class="feature-item reveal">
+      <span class="feature-icon">💬</span>
+      <div class="feature-text">
+        <h3>Comunidade Ativa</h3>
+        <p>Mais de 50 mil membros no Discord. Staff brasileiro disponível todos os dias.</p>
+      </div>
+    </div>
+    <div class="feature-item reveal">
+      <span class="feature-icon">🗺️</span>
+      <div class="feature-text">
+        <h3>Mapa Dinâmico</h3>
+        <p>Visualize o mundo em tempo real pelo navegador com nosso mapa interativo online.</p>
+      </div>
+    </div>
+    <div class="feature-item reveal">
+      <span class="feature-icon">🏆</span>
+      <div class="feature-text">
+        <h3>Sistema de Ranking</h3>
+        <p>Ranking global de jogadores com recompensas mensais para os melhores colocados.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="pixel-divider"></div>
+
+<!-- COMO ENTRAR -->
+<section id="entrar" class="join-section">
+  <div class="section-title reveal">Como Entrar</div>
+  <div class="section-sub reveal">3 PASSOS SIMPLES</div>
+
+  <div onclick="copyIP()" class="ip-display reveal">
+    play.craftlands.com.br
+  </div>
+
+  <div class="join-steps">
+    <div class="join-step reveal">
+      <span class="step-num">01</span>
+      <p class="step-text">Abra o Minecraft Java ou Bedrock Edition</p>
+    </div>
+    <div class="join-step reveal">
+      <span class="step-num">02</span>
+      <p class="step-text">Adicione um novo servidor com o IP acima</p>
+    </div>
+    <div class="join-step reveal">
+      <span class="step-num">03</span>
+      <p class="step-text">Entre e divirta-se com a comunidade!</p>
+    </div>
+  </div>
+
+  <div style="margin-top: 3rem; display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+    <a href="#" class="btn-primary" onclick="copyIP(); return false;">▶ COPIAR IP</a>
+    <a href="#" class="btn-secondary">💬 DISCORD</a>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">Craft<span>Lands</span></div>
+  <div class="footer-tagline">SERVIDOR MINECRAFT BRASILEIRO DESDE 2019</div>
+  <ul class="footer-links">
+    <li><a href="#">Regras</a></li>
+    <li><a href="#">Loja</a></li>
+    <li><a href="#">Discord</a></li>
+    <li><a href="#">Instagram</a></li>
+    <li><a href="#">YouTube</a></li>
+    <li><a href="#">Suporte</a></li>
+  </ul>
+  <p class="footer-copy">© 2025 CRAFTLANDS · NÃO ASSOCIADO À MOJANG / MICROSOFT</p>
+</footer>
+
+<!-- TOAST -->
+<div class="toast" id="toast">✓ IP COPIADO!</div>
+
+<script>
+  // Copy IP
+  function copyIP() {
+    const ip = 'play.craftlands.com.br';
+    navigator.clipboard.writeText(ip).catch(() => {});
+    const t = document.getElementById('toast');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2500);
+  }
+
+  // Scroll reveal
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((e, i) => {
+      if (e.isIntersecting) {
+        setTimeout(() => e.target.classList.add('visible'), i * 80);
+        observer.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.1 });
+  reveals.forEach(el => observer.observe(el));
+
+  // Stagger children
+  document.querySelectorAll('.modes-grid, .ranks-grid, .features-grid, .join-steps').forEach(grid => {
+    [...grid.children].forEach((child, i) => {
+      child.style.transitionDelay = (i * 0.1) + 's';
+    });
+  });
+</script>
+</body>
+</html>
